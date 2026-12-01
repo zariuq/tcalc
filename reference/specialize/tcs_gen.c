@@ -613,10 +613,12 @@ static bool gen_rule(tg *T, size_t ri, const tcs_rule *r, sb *out) {
   sbf(b, "  tr_ctx *c = s->ctx;\n  tr_result scratch = {0};\n  if (!r) r = &scratch;\n  (void)p;\n  (void)o;\n");
   sbf(b, "  if (c != %s_ctx) {\n    fputs(\"tcs: theory %s is not linked to this context\\n\", stderr);\n    abort();\n  }\n", P, P);
   sbf(b, "  if (!tcs_ground_state(s) || (commit && r->locals)");
+  if (r->nmakes) sbf(b, " || s->next_id > TOMB - %zu", r->nmakes);
   for (uint32_t k = 0; k < r->nparams; k++)
     if (uses[k]) sbf(b, " || !tcs_ground_param(c, p[%" PRIu32 "])", k);
   sbf(b, ")\n    return %s_generic(%zu, s, p, o, r, commit);\n", P, ri);
   sbf(b, "  tcs_count.fast++;\n  r->verdict = TR_REFUSED;\n  r->reason = TR_OK;\n  r->guard = 0;\n");
+  sbf(b, "  r->decision_route = TR_DECISION_NOT_RUN;\n");
 
   /* ---- Shapes ---- */
   if (sc.bad_fresh) refuse_if(&g, "1", "TR_SHAPES");
@@ -676,6 +678,7 @@ static bool gen_rule(tg *T, size_t ri, const tcs_rule *r, sb *out) {
   for (size_t i = 0; i < nuse && !g.dead; i++) sbf(b, "  if (s->sl[a%zu].schema) return %s_generic(%zu, s, p, o, r, commit);\n", i, P, ri);
 
   /* ---- Solvable: the selected labels, the tells, then separation ---- */
+  if (!g.dead) sbf(b, "  r->decision_route = TR_DECISION_HOST;\n");
   for (size_t i = 0; i < nuse && !g.dead; i++) {
     tr_term pat = i < r->ntakes ? r->takes[i] : r->reads[i - r->ntakes];
     if (wildcard(&g, TM(pat))) continue;

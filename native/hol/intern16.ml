@@ -22,14 +22,7 @@ let intern16 = new_definition
                (TSeq intern16_prologue
                      (TSeq (TCountLoop 7 6 16777216 intern16_body) (TReturn 2 3)))`;;
 
-(* The row count, and word i of the rows region (row j is words 2j, 2j+1). *)
-let intern_count = new_definition
- `intern_count st = tisa_read st (tisa_base st 2) 8`;;
-
-let intern_word = new_definition
- `intern_word st i = tisa_read st (word_add (tisa_base st 0) (word(8 * i))) 8`;;
-
-needs "native/hol/tisa_symex.ml";;
+needs "native/hol/intern16_table.ml";;
 
 (* ------------------------------------------------------------------------- *)
 (* The prologue: reads the key and the count; continues only when the count  *)

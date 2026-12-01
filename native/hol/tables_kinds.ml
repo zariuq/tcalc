@@ -1,3 +1,4 @@
+needs "native/hol/kernel_tables_load.ml";;
 needs "native/hol/tables_put_domain.ml";;
 
 (* ========================================================================= *)

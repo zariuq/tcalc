@@ -16,16 +16,19 @@ TCALC ?= ../..
 MM0_ROOT ?= $(TCALC)/../repos/mm0
 PEANO = $(MM0_ROOT)/examples/peano
 
+UNAME_M := $(shell uname -m)
+X86_SRC := $(if $(filter x86_64,$(UNAME_M)),../x86/tcalc_x86_core.S ../x86/tcalc_x86_ext.S ../x86/tcalc_x86_ho.S ../x86/tcalc_x86_queries.S ../x86/tcalc_x86_eq.S,)
+
 all: $(BUILD)/mm0_ref
 
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/mm0_ref: mm0_ref.c mm0_spec.c ../tcalc_ref.c ../tcalc_ref.h | $(BUILD)
-	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread mm0_ref.c ../tcalc_ref.c -o $@
+$(BUILD)/mm0_ref: mm0_ref.c mm0_spec.c ../tcalc_ref.c $(X86_SRC) ../tcalc_ref.h | $(BUILD)
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -pthread mm0_ref.c ../tcalc_ref.c $(X86_SRC) -o $@
 
-$(BUILD)/mm0_ref_san: mm0_ref.c mm0_spec.c ../tcalc_ref.c ../tcalc_ref.h | $(BUILD)
-	$(CC) $(SANFLAGS) -D_GNU_SOURCE -pthread mm0_ref.c ../tcalc_ref.c -o $@
+$(BUILD)/mm0_ref_san: mm0_ref.c mm0_spec.c ../tcalc_ref.c $(X86_SRC) ../tcalc_ref.h | $(BUILD)
+	$(CC) $(SANFLAGS) -D_GNU_SOURCE -pthread mm0_ref.c ../tcalc_ref.c $(X86_SRC) -o $@
 
 corpus: $(BUILD)/mm0_ref
 	sh run_corpus.sh $(BUILD)/mm0_ref $(TCALC) $(MM0_ROOT)

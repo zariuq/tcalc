@@ -1,0 +1,26 @@
+name = "tcalc_spec"
+version = "0.1.0"
+defaultTargets = ["TCalcSpec", "tcalc_lean_oracle", "tcalc_lean_cli"]
+
+[[lean_lib]]
+name = "TCalcSpec"
+
+[[lean_exe]]
+name = "tcalc_lean_oracle"
+root = "TCalcSpec.Oracle"
+
+[[lean_exe]]
+name = "tcalc_lean_cli"
+root = "TCalcSpec.EngineCLI"
+
+[[lean_exe]]
+name = "tcalc_lean_check"
+root = "TCalcSpec.LeanKernel.CLI"
+
+[[lean_exe]]
+name = "tcalc_emit_lean_rules"
+root = "TCalcSpec.LeanRules.EmitRules"
+
+[[lean_exe]]
+name = "tcalc_check_matcher_plan"
+root = "TCalcSpec.NativeMatcherCLI"

@@ -407,15 +407,24 @@ int main(int argc, char **argv) {
   snprintf(cmd, sizeof cmd, "%s --lang petta %s 2>&1", cetta, path);
   FILE *in = popen(cmd, "r");
   if (!in) { perror("popen"); return 2; }
+  bool *reported = calloc((size_t)count, sizeof *reported);
+  if (!reported) { perror("calloc"); pclose(in); return 2; }
   char *line = NULL;
   size_t cap = 0;
-  int seen = 0, exact = 0, among = 0, disagree = 0, skip = 0;
+  int seen = 0, exact = 0, among = 0, disagree = 0, skip = 0, invalid = 0;
   while (getline(&line, &cap, in) > 0) {
     int id;
     char *bag = cetta_bag(line, &id);
     if (!bag) continue;
+    if (id < 0 || id >= count || reported[id]) {
+      if (++invalid <= 3)
+        fprintf(stderr, "unexpected or repeated program ID %d (seed %llu)\n",
+                id, (unsigned long long)seed);
+      free(bag);
+      continue;
+    }
+    reported[id] = true;
     seen++;
-    if (id < 0 || id >= count) { free(bag); continue; }
     if (skipped[id]) { skip++; free(bag); continue; }
     if (storeset_has(&finals[id], bag, 0)) {
       if (finals[id].n == 1) exact++;
@@ -432,12 +441,14 @@ int main(int argc, char **argv) {
   int status = pclose(in);
   free(line);
   printf("seed %llu fault %d: %d programs: %d exact (one possible store), %d among several, %d disagree, "
-         "%d skipped (over %d matches), %d missing; firings admitted %zu, refused %zu; cetta status %d\n",
-         (unsigned long long)seed, fault, count, exact, among, disagree, skip, MAXMATCH, count - seen,
+         "%d skipped (over %d matches), %d missing, %d invalid IDs; "
+         "firings admitted %zu, refused %zu; cetta status %d\n",
+         (unsigned long long)seed, fault, count, exact, among, disagree, skip, MAXMATCH, count - seen, invalid,
          admitted, refused, status);
   for (int i = 0; i < count; i++) storeset_free(&finals[i]);
   free(finals);
   free(skipped);
+  free(reported);
   tr_ctx_free(c);
-  return disagree || seen != count;
+  return disagree || seen != count || invalid || status != 0;
 }

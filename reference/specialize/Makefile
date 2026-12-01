@@ -19,13 +19,16 @@ RUN_SEEDS ?= 11 12
 STEPS ?= 5000
 FAULTS = 1 2 3 4 5 6 7 8 9 10 11 12 13
 
+UNAME_M := $(shell uname -m)
+X86_SRC := $(if $(filter x86_64,$(UNAME_M)),../x86/tcalc_x86_core.S ../x86/tcalc_x86_ext.S ../x86/tcalc_x86_ho.S ../x86/tcalc_x86_queries.S ../x86/tcalc_x86_eq.S,)
+
 all: $(BUILD)/tcs_gen $(BUILD)/rand_theory $(BUILD)/diff_spec1 $(BUILD)/micromath_spec
 
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/tcs_gen: tcs_gen.c tcs.c tcs.h ../tcalc_ref.c ../tcalc_ref.h | $(BUILD)
-	$(CC) $(CFLAGS) tcs_gen.c tcs.c ../tcalc_ref.c -o $@
+$(BUILD)/tcs_gen: tcs_gen.c tcs.c tcs.h ../tcalc_ref.c $(X86_SRC) ../tcalc_ref.h | $(BUILD)
+	$(CC) $(CFLAGS) tcs_gen.c tcs.c ../tcalc_ref.c $(X86_SRC) -o $@
 
 $(BUILD)/rand_theory: rand_theory.c | $(BUILD)
 	$(CC) $(CFLAGS) rand_theory.c -o $@
@@ -36,8 +39,8 @@ $(BUILD)/rand%.tcs: $(BUILD)/rand_theory
 $(BUILD)/gen_rand%.c: $(BUILD)/rand%.tcs $(BUILD)/tcs_gen
 	$(BUILD)/tcs_gen $@ $<
 
-$(BUILD)/diff_spec%: $(BUILD)/gen_rand%.c diff_spec.c tcs.c tcs.h tcs_inside.h ../tcalc_ref.c
-	$(CC) $(TESTFLAGS) $< diff_spec.c tcs.c -o $@
+$(BUILD)/diff_spec%: $(BUILD)/gen_rand%.c diff_spec.c tcs.c tcs.h tcs_inside.h ../tcalc_ref.c $(X86_SRC)
+	$(CC) $(TESTFLAGS) $< diff_spec.c tcs.c $(X86_SRC) -o $@
 
 $(BUILD)/gen_micromath.c: micromath.tcs $(BUILD)/tcs_gen
 	$(BUILD)/tcs_gen $@ micromath.tcs
@@ -45,8 +48,8 @@ $(BUILD)/gen_micromath.c: micromath.tcs $(BUILD)/tcs_gen
 $(BUILD)/micromath_kernel.o: $(MICROMATH_REF)/kernel.c | $(BUILD)
 	$(CC) -std=gnu11 -O2 -w -I$(MICROMATH_REF) -c $< -o $@
 
-$(BUILD)/micromath_spec: $(BUILD)/gen_micromath.c micromath_spec.c tcs.c tcs.h tcs_inside.h $(BUILD)/micromath_kernel.o
-	$(CC) $(TESTFLAGS) -I$(MICROMATH_REF) $< micromath_spec.c tcs.c $(BUILD)/micromath_kernel.o -o $@
+$(BUILD)/micromath_spec: $(BUILD)/gen_micromath.c micromath_spec.c tcs.c tcs.h tcs_inside.h $(BUILD)/micromath_kernel.o $(X86_SRC)
+	$(CC) $(TESTFLAGS) -I$(MICROMATH_REF) $< micromath_spec.c tcs.c $(X86_SRC) $(BUILD)/micromath_kernel.o -o $@
 
 diff: $(addprefix $(BUILD)/diff_spec,$(THEORY_SEEDS))
 	for t in $(THEORY_SEEDS); do for s in $(RUN_SEEDS); do $(BUILD)/diff_spec$$t $$s $(STEPS) || exit 1; done; done
@@ -55,7 +58,7 @@ diff: $(addprefix $(BUILD)/diff_spec,$(THEORY_SEEDS))
 faults: $(BUILD)/tcs_gen $(BUILD)/rand1.tcs
 	for f in $(FAULTS); do \
 	  $(BUILD)/tcs_gen --fault $$f $(BUILD)/gen_fault.c $(BUILD)/rand1.tcs 2> /dev/null || exit 1; \
-	  $(CC) $(TESTFLAGS) $(BUILD)/gen_fault.c diff_spec.c tcs.c -o $(BUILD)/diff_fault || exit 1; \
+	  $(CC) $(TESTFLAGS) $(BUILD)/gen_fault.c diff_spec.c tcs.c $(X86_SRC) -o $(BUILD)/diff_fault || exit 1; \
 	  if $(BUILD)/diff_fault 3 2000 > /dev/null 2>&1; then echo "planted fault $$f NOT caught"; exit 1; fi; \
 	  echo "planted fault $$f caught"; \
 	done
@@ -67,26 +70,26 @@ micromath: $(BUILD)/micromath_spec
 $(BUILD)/gen_sieve.c: sieve.tcs $(BUILD)/tcs_gen
 	$(BUILD)/tcs_gen $@ sieve.tcs
 
-$(BUILD)/sieve_spec: $(BUILD)/gen_sieve.c sieve_spec.c tcs.c tcs.h tcs_inside.h ../tcalc_ref.c
-	$(CC) $(TESTFLAGS) $< sieve_spec.c tcs.c -o $@
+$(BUILD)/sieve_spec: $(BUILD)/gen_sieve.c sieve_spec.c tcs.c tcs.h tcs_inside.h ../tcalc_ref.c $(X86_SRC)
+	$(CC) $(TESTFLAGS) $< sieve_spec.c tcs.c $(X86_SRC) -o $@
 
 sieve: $(BUILD)/sieve_spec
 	$(BUILD)/sieve_spec 200 1000 3000
 
-$(BUILD)/tcs_roundtrip: tcs_roundtrip.c tcs.c tcs.h ../tcalc_ref.c ../tcalc_ref.h | $(BUILD)
-	$(CC) $(TESTFLAGS) tcs_roundtrip.c tcs.c ../tcalc_ref.c -o $@
+$(BUILD)/tcs_roundtrip: tcs_roundtrip.c tcs.c tcs.h ../tcalc_ref.c $(X86_SRC) ../tcalc_ref.h | $(BUILD)
+	$(CC) $(TESTFLAGS) tcs_roundtrip.c tcs.c ../tcalc_ref.c $(X86_SRC) -o $@
 
 roundtrip: $(BUILD)/tcs_roundtrip $(addprefix $(BUILD)/rand,$(addsuffix .tcs,$(THEORY_SEEDS)))
 	$(BUILD)/tcs_roundtrip $(addprefix $(BUILD)/rand,$(addsuffix .tcs,$(THEORY_SEEDS))) micromath.tcs sieve.tcs
 
 check: roundtrip diff faults micromath sieve
 
-$(BUILD)/diff_spec_san: $(BUILD)/gen_rand1.c diff_spec.c tcs.c tcs.h tcs_inside.h ../tcalc_ref.c
-	$(CC) $(SANFLAGS) $< diff_spec.c tcs.c -o $@
+$(BUILD)/diff_spec_san: $(BUILD)/gen_rand1.c diff_spec.c tcs.c tcs.h tcs_inside.h ../tcalc_ref.c $(X86_SRC)
+	$(CC) $(SANFLAGS) $< diff_spec.c tcs.c $(X86_SRC) -o $@
 
-$(BUILD)/micromath_spec_san: $(BUILD)/gen_micromath.c micromath_spec.c tcs.c tcs.h tcs_inside.h $(MICROMATH_REF)/kernel.c
+$(BUILD)/micromath_spec_san: $(BUILD)/gen_micromath.c micromath_spec.c tcs.c tcs.h tcs_inside.h $(MICROMATH_REF)/kernel.c $(X86_SRC)
 	$(CC) -std=gnu11 -O1 -g -w -fsanitize=address,undefined -I$(MICROMATH_REF) -c $(MICROMATH_REF)/kernel.c -o $(BUILD)/micromath_kernel_san.o
-	$(CC) $(SANFLAGS) -I$(MICROMATH_REF) $< micromath_spec.c tcs.c $(BUILD)/micromath_kernel_san.o -o $@
+	$(CC) $(SANFLAGS) -I$(MICROMATH_REF) $< micromath_spec.c tcs.c $(X86_SRC) $(BUILD)/micromath_kernel_san.o -o $@
 
 sanitize: $(BUILD)/diff_spec_san $(BUILD)/micromath_spec_san
 	$(BUILD)/diff_spec_san 5 500

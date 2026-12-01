@@ -7,8 +7,10 @@ BUILD ?= build
 CC ?= cc
 CFLAGS ?= -std=c11 -Wall -Wextra -Werror -O2
 SANFLAGS = -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
-SRC = bl.c rk.c ../tcalc_ref.c
-HDR = bl.h rk.h ../tcalc_ref.h
+UNAME_M := $(shell uname -m)
+X86_SRC := $(if $(filter x86_64,$(UNAME_M)),../x86/tcalc_x86_core.S ../x86/tcalc_x86_ext.S ../x86/tcalc_x86_ho.S ../x86/tcalc_x86_queries.S ../x86/tcalc_x86_eq.S,)
+SRC = bl.c rk.c ../tcalc_ref.c $(X86_SRC)
+HDR = bl.h rk.h ../tcalc_ref.h ../tcalc_ref_internal.h ../x86/tcalc_x86_abi.h ../x86/tcalc_x86_ext_abi.h ../x86/tcalc_x86_ho_abi.h ../x86/tcalc_x86_queries_abi.h ../x86/tcalc_x86_eq_abi.h
 CASES ?= 20000
 
 all: $(BUILD)/test_bl

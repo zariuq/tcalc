@@ -1,6 +1,23 @@
 import Mettapedia.Machines.TIsa.Layout
 -- Generated from NativeInterface.module.
 namespace TIsa.NativeABI
+def InterfaceVersion : Nat := 2
+def ProcedureActivationVersion : Nat := 1
+def ProcedureActivationHeaderWords : Nat := 10
+def ProcedureActivationHeaderBytes : Nat := 80
+def ProcedureActivationAlignment : Nat := 8
+def ProcedureFrameLoopCap : Nat := 4294967295
+def ProcedureActivation_pid : Nat := 0
+def ProcedureActivation_clause : Nat := 1
+def ProcedureActivation_position : Nat := 2
+def ProcedureActivation_arg0 : Nat := 3
+def ProcedureActivation_arg1 : Nat := 4
+def ProcedureActivation_arg2 : Nat := 5
+def ProcedureActivation_arg3 : Nat := 6
+def ProcedureActivation_arg4 : Nat := 7
+def ProcedureActivation_arg5 : Nat := 8
+def ProcedureActivation_arg6 : Nat := 9
+def ProcedureActivation_controls : Nat := 10
 def CoreControls_opcode : Nat := 18
 def CoreControls_reader_state : Nat := 21
 def WordBytes : Nat := 8
@@ -115,5 +132,18 @@ def RuntimeFrameLayout : Mettapedia.Machines.TIsa.Layout :=
 ⟨"fuel_used", WordBytes * RuntimeFrame_fuel_used, WordBytes, .u64⟩,
 ⟨"arg0", WordBytes * RuntimeFrame_arg0, WordBytes, .u64⟩,
 ⟨"arg1", WordBytes * RuntimeFrame_arg1, WordBytes, .u64⟩,
+]⟩
+def ProcedureActivationHeaderLayout : Mettapedia.Machines.TIsa.Layout :=
+  ⟨ProcedureActivationHeaderBytes, ProcedureActivationAlignment, [
+⟨"pid", WordBytes * ProcedureActivation_pid, WordBytes, .u64⟩,
+⟨"clause", WordBytes * ProcedureActivation_clause, WordBytes, .u64⟩,
+⟨"position", WordBytes * ProcedureActivation_position, WordBytes, .u64⟩,
+⟨"arg0", WordBytes * ProcedureActivation_arg0, WordBytes, .u64⟩,
+⟨"arg1", WordBytes * ProcedureActivation_arg1, WordBytes, .u64⟩,
+⟨"arg2", WordBytes * ProcedureActivation_arg2, WordBytes, .u64⟩,
+⟨"arg3", WordBytes * ProcedureActivation_arg3, WordBytes, .u64⟩,
+⟨"arg4", WordBytes * ProcedureActivation_arg4, WordBytes, .u64⟩,
+⟨"arg5", WordBytes * ProcedureActivation_arg5, WordBytes, .u64⟩,
+⟨"arg6", WordBytes * ProcedureActivation_arg6, WordBytes, .u64⟩,
 ]⟩
 end TIsa.NativeABI

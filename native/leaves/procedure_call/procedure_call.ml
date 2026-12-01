@@ -2,7 +2,7 @@
 needs "native/leaves/common/leaf_lib.ml";;
 needs "native/leaves/procedure_call/procedure_call_program.ml";;
 needs "native/leaves/procedure_call/procedure_call_view.ml";;
-needs "native/hol/control_init_words.ml";;
+needs "native/hol/control_word_patch.ml";;
 
 let PROCEDURE_CALL_MARKER_DECLS = prove
  (`tisa_decls procedure_call_marker = [(2,64,8)]`,

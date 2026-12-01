@@ -21,6 +21,8 @@
 (* plans to pl_run, through the leaves' specifications (plans_leaves.ml).   *)
 (* ========================================================================= *)
 
+needs "native/hol/plan_row_keys.ml";;
+
 new_type_abbrev("pstate", `:(num->num) # nstate # num list`);;
 
 (* ------------------------------------------------------------------------- *)
@@ -40,20 +42,10 @@ let pl_f5 = new_definition
     if w = 0 then FST r else if w = 1 then FST(SND r) else if w = 2 then FST(SND(SND r))
     else if w = 3 then ntm_ty r else ntm_db r`;;
 
-(* The row a packed key stands for. *)
-let pl_key = new_definition
- `pl_key k0 (k1:num) = (k0 MOD 8, k0 DIV 8, k1)`;;
-
-(* l is a de Bruijn list row of D whose elements' ids are ids (cells (6,a,b),  *)
-(* nil (5,0,0)); pl_tyids the same for type lists (cells (3,a,b), nil       *)
-(* (2,0,0)).                                                                 *)
+(* A de Bruijn list uses cells (6,a,b) and the empty key (5,0,0). *)
 let pl_ids = define
  `(pl_ids (D:(num#num#num)list) l [] <=> l < LENGTH D /\ EL l D = (5,0,0)) /\
   (pl_ids D l (CONS a ids) <=> l < LENGTH D /\ ?b. EL l D = (6,a,b) /\ pl_ids D b ids)`;;
-
-let pl_tyids = define
- `(pl_tyids (D:(num#num#num)list) l [] <=> l < LENGTH D /\ EL l D = (2,0,0)) /\
-  (pl_tyids D l (CONS a ids) <=> l < LENGTH D /\ ?b. EL l D = (3,a,b) /\ pl_tyids D b ids)`;;
 
 (* The rows of D' from n0 on are list cells of tag c over earlier rows: each *)
 (* (c,a,b) with a satisfying ok and b a list row whose elements satisfy ok. *)
@@ -354,18 +346,6 @@ let pl_plan_expect_alpha = new_definition(mk_eq(`pl_plan_expect_alpha:(int64 lis
 (* ------------------------------------------------------------------------- *)
 (* Arithmetic of keys.                                                       *)
 (* ------------------------------------------------------------------------- *)
-
-let PL_TAG_MODDIV = prove
- (`!t a. t < 8 ==> (t + 8 * a) MOD 8 = t /\ (t + 8 * a) DIV 8 = a`,
-  REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC[ADD_SYM] THEN ONCE_REWRITE_TAC[MULT_SYM] THEN
-  ASM_SIMP_TAC[MOD_MULT_ADD; DIV_MULT_ADD; MOD_LT; DIV_LT; ARITH_EQ; ADD_CLAUSES]);;
-
-let PL_SMALL = ARITH_RULE
- `0 < 8 /\ 1 < 8 /\ 2 < 8 /\ 3 < 8 /\ 4 < 8 /\ 5 < 8 /\ 6 < 8 /\ 7 < 8`;;
-
-let PL_KEY_PACK = prove
- (`!tag a b. tag < 8 ==> pl_key (tag + 8 * a) b = (tag,a,b)`,
-  SIMP_TAC[pl_key; PL_TAG_MODDIV]);;
 
 let PL_VAL_WORD = prove
  (`!n. n < 2 EXP 60 ==> val(word n:int64) = n`,

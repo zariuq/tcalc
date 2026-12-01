@@ -285,8 +285,10 @@ bool tcs_rule_from_firing(tr_ctx *c, const char *name, const tr_firing *f, uint3
       return snprintf(err, errlen, "%s: a make with an identity or a stored schema", name), false;
   for (size_t i = 0; i < f->nguards; i++) {
     const tr_guard *g = &f->guards[i];
-    if (g->kind == TR_G_QUERY || (g->kind == TR_G_HOST && (g->entailed != tcs_named_host || !g->env)))
-      return snprintf(err, errlen, "%s: guard %zu is a predicate query or an unnamed host", name, i), false;
+    if (g->kind != TR_G_EQUAL && g->kind != TR_G_ABSENT && g->kind != TR_G_COUNT &&
+        !(g->kind == TR_G_HOST && g->entailed == tcs_named_host && g->env))
+      return snprintf(err, errlen, "%s: guard %zu is not specializable (only equal/absent/count/named-host)", name, i),
+             false;
   }
   r->name = dupstr(name, strlen(name));
   r->nparams = nparams, r->nlocals = f->locals, r->fresh = f->fresh;
@@ -355,6 +357,10 @@ static bool write_term(FILE *out, const tr_ctx *c, tr_term t) {
     if (n) fputs(")", out);
     return true;
   }
+  case TR_STRING:
+  case TR_BVAR:
+  case TR_LAM:
+    return false;
   }
   return false;
 }

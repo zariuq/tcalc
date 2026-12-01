@@ -15,16 +15,8 @@
 (* intern_ok, intern_count and intern_word speak of it.                     *)
 (* ========================================================================= *)
 
-(* Word i of region r. *)
-let pl_w = new_definition
- `pl_w t r i = tisa_read t (word_add (tisa_base t r) (word(8 * i))) 8`;;
-
-(* The rows of an interned table: row i is (k0 MOD 8, k0 DIV 8, k1). *)
-let pl_rows3 = new_definition
- `pl_rows3 t r c = list_of_seq (\i. (val(pl_w t r (2 * i)) MOD 8, val(pl_w t r (2 * i)) DIV 8,
-                                     val(pl_w t r (2 * i + 1)))) c`;;
-
-(* pl_ids, pl_tyids and pl_cells_new are plans_abs.ml's. *)
+needs "native/hol/plan_row_keys.ml";;
+needs "native/hol/plan_table_words.ml";;
 
 (* Every leaf: admitted, its declarations, its status word its code, and no *)
 (* fuel paid.                                                               *)
@@ -235,6 +227,25 @@ let pl_canon_tys = new_definition
  `pl_canon_tys nms (tys:(num#num#num)list) <=>
     !i j ty. fdty nms tys i ty /\ fdty nms tys j ty ==> i = j`;;
 
+let PL_TY_CELL_TAIL_CONTROL = prove
+ (`pl_ty_cells_new 2 [(2,0,0); (0,0,0); (3,1,0)] (\a. a = 1) /\
+   ~pl_cells_new 3 2 [(2,0,0); (0,0,0); (3,1,0)] (\a. a = 1)`,
+  CONJ_TAC THENL
+   [REWRITE_TAC[pl_ty_cells_new; LENGTH] THEN
+    CONV_TAC NUM_REDUCE_CONV THEN REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN `i = 2` SUBST_ALL_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+    MAP_EVERY EXISTS_TAC [`1`; `0`; `[]:num list`] THEN
+    REWRITE_TAC[pl_tyids; ALL; LENGTH] THEN
+    CONV_TAC(DEPTH_CONV EL_CONV) THEN CONV_TAC NUM_REDUCE_CONV;
+    REWRITE_TAC[pl_cells_new] THEN DISCH_THEN(MP_TAC o SPEC `2`) THEN
+    CONV_TAC(DEPTH_CONV EL_CONV) THEN REWRITE_TAC[LENGTH; PAIR_EQ] THEN CONV_TAC NUM_REDUCE_CONV THEN
+    DISCH_THEN(X_CHOOSE_THEN `a:num` (X_CHOOSE_THEN `b:num`
+      (X_CHOOSE_THEN `ids:num list` STRIP_ASSUME_TAC))) THEN
+    FIRST_ASSUM(SUBST_ALL_TAC o SYM o check (fun th -> concl th = `0 = b`)) THEN
+    UNDISCH_TAC `pl_ids [(2,0,0); (0,0,0); (3,1,0)] 0 ids` THEN
+    STRUCT_CASES_TAC (ISPEC `ids:num list` list_CASES) THEN
+    REWRITE_TAC[pl_ids; EL; HD; LENGTH; PAIR_EQ] THEN CONV_TAC NUM_REDUCE_CONV THEN REWRITE_TAC[]]);;
+
 (* ty_list: regions 0..2 the type table (rw), 3 the Y map (read), 4 the Y   *)
 (* count, 5 the Y dropped marks, 6 the operand stack, 7 work; arg0 the first *)
 (* operand, arg1 the number n of Y ids. REFUSED when a Y id is not live;    *)
@@ -252,7 +263,7 @@ let pl_ty_list_spec = new_definition
                then (k = 1 \/ k = 2) /\
                     (k = 1 ==> pl_tyids (pl_rows3 u 0 (val(intern_count u))) (val(tisa_fword u 19))
                                         (MAP (\y. val(pl_w t 3 y)) ys) /\
-                               pl_cells_new 3 (val(intern_count t)) (pl_rows3 u 0 (val(intern_count u)))
+                               pl_ty_cells_new (val(intern_count t)) (pl_rows3 u 0 (val(intern_count u)))
                                             (\a. MEM a (MAP (\y. val(pl_w t 3 y)) ys)))
                else k = 0)`;;
 

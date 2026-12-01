@@ -16,9 +16,11 @@ BUILD ?= build
 CC ?= cc
 CFLAGS ?= -std=c11 -Wall -Wextra -Werror -O2
 SANFLAGS = -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+UNAME_M := $(shell uname -m)
+X86_SRC := $(if $(filter x86_64,$(UNAME_M)),../x86/tcalc_x86_core.S ../x86/tcalc_x86_ext.S ../x86/tcalc_x86_ho.S ../x86/tcalc_x86_queries.S ../x86/tcalc_x86_eq.S,)
 SPECDIR = ../specialize
-SRC = dk_ref.c ../binders/bl.c ../binders/rk.c ../tcalc_ref.c $(SPECDIR)/tcs.c
-HDR = ../binders/bl.h ../binders/rk.h ../tcalc_ref.h $(SPECDIR)/tcs.h
+SRC = dk_ref.c ../binders/bl.c ../binders/rk.c ../tcalc_ref.c $(X86_SRC) $(SPECDIR)/tcs.c
+HDR = ../binders/bl.h ../binders/rk.h ../tcalc_ref.h ../tcalc_ref_internal.h ../x86/tcalc_x86_abi.h ../x86/tcalc_x86_ext_abi.h ../x86/tcalc_x86_ho_abi.h ../x86/tcalc_x86_queries_abi.h ../x86/tcalc_x86_eq_abi.h $(SPECDIR)/tcs.h
 DEDUKTI ?= ../../../repos/dedukti
 DK ?= $(HOME)/.opam/default/bin/dk
 OPAMBIN ?= $(HOME)/.opam/default/bin
@@ -45,8 +47,8 @@ $(BUILD)/mutate_dk: mutate_dk.c | $(BUILD)
 # The specializer on the fixed rules: dk_ref writes them as schemas, tcs_gen compiles them, and
 # dk_ref_spec decides them with that code (one translation unit includes tcalc_ref.c: the generated
 # file, through tcs_inside.h).
-$(BUILD)/tcs_gen: $(SPECDIR)/tcs_gen.c $(SPECDIR)/tcs.c $(SPECDIR)/tcs.h ../tcalc_ref.c ../tcalc_ref.h | $(BUILD)
-	$(CC) $(CFLAGS) $(SPECDIR)/tcs_gen.c $(SPECDIR)/tcs.c ../tcalc_ref.c -o $@
+$(BUILD)/tcs_gen: $(SPECDIR)/tcs_gen.c $(SPECDIR)/tcs.c $(SPECDIR)/tcs.h ../tcalc_ref.c $(X86_SRC) ../tcalc_ref.h | $(BUILD)
+	$(CC) $(CFLAGS) $(SPECDIR)/tcs_gen.c $(SPECDIR)/tcs.c ../tcalc_ref.c $(X86_SRC) -o $@
 
 $(BUILD)/dk_rules.tcs: $(BUILD)/dk_ref
 	$(BUILD)/dk_ref --emit-tcs $@
@@ -54,7 +56,7 @@ $(BUILD)/dk_rules.tcs: $(BUILD)/dk_ref
 $(BUILD)/gen_dk.c: $(BUILD)/dk_rules.tcs $(BUILD)/tcs_gen
 	$(BUILD)/tcs_gen $@ $(BUILD)/dk_rules.tcs
 
-SPECSRC = dk_ref.c ../binders/bl.c ../binders/rk.c $(SPECDIR)/tcs.c
+SPECSRC = dk_ref.c ../binders/bl.c ../binders/rk.c $(SPECDIR)/tcs.c $(X86_SRC)
 $(BUILD)/dk_ref_spec: $(BUILD)/gen_dk.c $(SPECSRC) $(HDR) $(SPECDIR)/tcs_inside.h
 	$(CC) $(CFLAGS) -D_GNU_SOURCE -DDK_SPEC -I$(SPECDIR) -I.. -pthread $(BUILD)/gen_dk.c $(SPECSRC) -o $@
 

@@ -19,13 +19,16 @@ RUN_SEEDS ?= 11 12
 STEPS ?= 5000
 PRINTER_FAULTS ?= 1 2 3
 
+UNAME_M := $(shell uname -m)
+X86_SRC := $(if $(filter x86_64,$(UNAME_M)),$(SPEC)/../x86/tcalc_x86_core.S $(SPEC)/../x86/tcalc_x86_ext.S $(SPEC)/../x86/tcalc_x86_ho.S $(SPEC)/../x86/tcalc_x86_queries.S $(SPEC)/../x86/tcalc_x86_eq.S,)
+
 all: $(addprefix $(BUILD)/diff_spec,$(THEORY_SEEDS)) $(BUILD)/micromath_spec $(BUILD)/sieve_spec
 
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/tcs2lean: tcs2lean.c $(SPEC)/tcs.c $(SPEC)/tcs.h $(SPEC)/../tcalc_ref.c | $(BUILD)
-	$(CC) $(CFLAGS) -I$(SPEC) tcs2lean.c $(SPEC)/tcs.c $(SPEC)/../tcalc_ref.c -o $@
+$(BUILD)/tcs2lean: tcs2lean.c $(SPEC)/tcs.c $(SPEC)/tcs.h $(SPEC)/../tcalc_ref.c $(X86_SRC) | $(BUILD)
+	$(CC) $(CFLAGS) -I$(SPEC) tcs2lean.c $(SPEC)/tcs.c $(SPEC)/../tcalc_ref.c $(X86_SRC) -o $@
 
 $(BUILD)/rand_theory: $(SPEC)/rand_theory.c | $(BUILD)
 	$(CC) $(CFLAGS) $< -o $@
@@ -51,20 +54,20 @@ $(BUILD)/gen_%.c: $(BUILD)/rules_%.lean
 	$(LEAN) $(abspath $<) > $(BUILD)/lean_$*.log 2>&1 || (cat $(BUILD)/lean_$*.log; exit 1)
 	test -f $@
 
-$(BUILD)/diff_spec%: $(BUILD)/gen_rand%.c $(SPEC)/diff_spec.c $(SPEC)/tcs.c $(SPEC)/tcs.h $(SPEC)/tcs_inside.h
-	$(CC) $(TESTFLAGS) $< $(SPEC)/diff_spec.c $(SPEC)/tcs.c -o $@
+$(BUILD)/diff_spec%: $(BUILD)/gen_rand%.c $(SPEC)/diff_spec.c $(SPEC)/tcs.c $(SPEC)/tcs.h $(SPEC)/tcs_inside.h $(X86_SRC)
+	$(CC) $(TESTFLAGS) $< $(SPEC)/diff_spec.c $(SPEC)/tcs.c $(X86_SRC) -o $@
 
-$(BUILD)/diff_fault%: $(BUILD)/gen_fault%.c $(SPEC)/diff_spec.c $(SPEC)/tcs.c $(SPEC)/tcs.h $(SPEC)/tcs_inside.h
-	$(CC) $(TESTFLAGS) -Wno-error $< $(SPEC)/diff_spec.c $(SPEC)/tcs.c -o $@
+$(BUILD)/diff_fault%: $(BUILD)/gen_fault%.c $(SPEC)/diff_spec.c $(SPEC)/tcs.c $(SPEC)/tcs.h $(SPEC)/tcs_inside.h $(X86_SRC)
+	$(CC) $(TESTFLAGS) -Wno-error $< $(SPEC)/diff_spec.c $(SPEC)/tcs.c $(X86_SRC) -o $@
 
 $(BUILD)/micromath_kernel.o: $(MICROMATH_REF)/kernel.c | $(BUILD)
 	$(CC) -std=gnu11 -O2 -w -I$(MICROMATH_REF) -c $< -o $@
 
-$(BUILD)/micromath_spec: $(BUILD)/gen_micromath.c $(SPEC)/micromath_spec.c $(SPEC)/tcs.c $(BUILD)/micromath_kernel.o
-	$(CC) $(TESTFLAGS) -I$(MICROMATH_REF) $< $(SPEC)/micromath_spec.c $(SPEC)/tcs.c $(BUILD)/micromath_kernel.o -o $@
+$(BUILD)/micromath_spec: $(BUILD)/gen_micromath.c $(SPEC)/micromath_spec.c $(SPEC)/tcs.c $(BUILD)/micromath_kernel.o $(X86_SRC)
+	$(CC) $(TESTFLAGS) -I$(MICROMATH_REF) $< $(SPEC)/micromath_spec.c $(SPEC)/tcs.c $(X86_SRC) $(BUILD)/micromath_kernel.o -o $@
 
-$(BUILD)/sieve_spec: $(BUILD)/gen_sieve.c $(SPEC)/sieve_spec.c $(SPEC)/tcs.c
-	$(CC) $(TESTFLAGS) $< $(SPEC)/sieve_spec.c $(SPEC)/tcs.c -o $@
+$(BUILD)/sieve_spec: $(BUILD)/gen_sieve.c $(SPEC)/sieve_spec.c $(SPEC)/tcs.c $(X86_SRC)
+	$(CC) $(TESTFLAGS) $< $(SPEC)/sieve_spec.c $(SPEC)/tcs.c $(X86_SRC) -o $@
 
 diff: $(addprefix $(BUILD)/diff_spec,$(THEORY_SEEDS))
 	for t in $(THEORY_SEEDS); do for s in $(RUN_SEEDS); do $(BUILD)/diff_spec$$t $$s $(STEPS) || exit 1; done; done
@@ -87,13 +90,13 @@ check: diff faults micromath sieve
 SANFLAGS = -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined \
   -fno-sanitize-recover=all -fno-omit-frame-pointer -I$(SPEC) -I$(SPEC)/..
 
-$(BUILD)/diff_spec_san: $(BUILD)/gen_rand1.c $(SPEC)/diff_spec.c $(SPEC)/tcs.c
-	$(CC) $(SANFLAGS) $< $(SPEC)/diff_spec.c $(SPEC)/tcs.c -o $@
+$(BUILD)/diff_spec_san: $(BUILD)/gen_rand1.c $(SPEC)/diff_spec.c $(SPEC)/tcs.c $(X86_SRC)
+	$(CC) $(SANFLAGS) $< $(SPEC)/diff_spec.c $(SPEC)/tcs.c $(X86_SRC) -o $@
 
-$(BUILD)/micromath_spec_san: $(BUILD)/gen_micromath.c $(SPEC)/micromath_spec.c $(SPEC)/tcs.c $(MICROMATH_REF)/kernel.c
+$(BUILD)/micromath_spec_san: $(BUILD)/gen_micromath.c $(SPEC)/micromath_spec.c $(SPEC)/tcs.c $(MICROMATH_REF)/kernel.c $(X86_SRC)
 	$(CC) -std=gnu11 -O1 -g -w -fsanitize=address,undefined -I$(MICROMATH_REF) -c $(MICROMATH_REF)/kernel.c \
 	  -o $(BUILD)/micromath_kernel_san.o
-	$(CC) $(SANFLAGS) -I$(MICROMATH_REF) $< $(SPEC)/micromath_spec.c $(SPEC)/tcs.c $(BUILD)/micromath_kernel_san.o -o $@
+	$(CC) $(SANFLAGS) -I$(MICROMATH_REF) $< $(SPEC)/micromath_spec.c $(SPEC)/tcs.c $(X86_SRC) $(BUILD)/micromath_kernel_san.o -o $@
 
 sanitize: $(BUILD)/diff_spec_san $(BUILD)/micromath_spec_san
 	$(BUILD)/diff_spec_san 5 500

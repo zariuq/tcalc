@@ -108,6 +108,26 @@
            None)
        None))
 
+; A procedure table nests procedures, clauses and steps in that order.
+(= (pc:compile-tree $catalog $table $original $procedures $depth $source)
+   (if (== $depth 0)
+       (pc:compile-step $catalog $table $original $procedures $source)
+       (if (== (get-metatype $source) Expression)
+           (if (== $source ()) (Some ())
+               (let ($head $tail) (decons-atom $source)
+                 (case (pc:compile-tree $catalog $table $original $procedures (- $depth 1) $head)
+                   ((None None)
+                    ((Some $first)
+                     (case (pc:compile-tree $catalog $table $original $procedures $depth $tail)
+                       ((None None)
+                        ((Some $rest) (Some (cons-atom $first $rest))))))))))
+           None)))
+
+(= (pc:compile-program $catalog $table $original $source)
+   (if (== (get-metatype $source) Expression)
+       (pc:compile-tree $catalog $table $original (size-atom $source) 3 $source)
+       None))
+
 (= (pc:hol-word $n) (str:concat "word " (str:number->string $n)))
 
 (= (pc:hol-result $result)

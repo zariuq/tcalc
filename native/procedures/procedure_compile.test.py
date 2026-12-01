@@ -47,6 +47,34 @@ def reference(cat: list[str], table: list[str], original: int, count: int, st: l
     return [index] + st[1:]
 
 
+def program_text(program: list[list[list[list[int]]]], hol: bool = False) -> str:
+    def step_text(words: list[int]) -> str:
+        return sequence([f"word {value}" if hol else str(value) for value in words], hol)
+
+    procedures = []
+    for clauses in program:
+        procedures.append(sequence([sequence([step_text(step) for step in clause], hol)
+                                    for clause in clauses], hol))
+    return sequence(procedures, hol)
+
+
+def program_reference(cat: list[str], table: list[str], original: int,
+                      program: list[list[list[list[int]]]]) -> list[list[list[list[int]]]] | None:
+    compiled = []
+    for clauses in program:
+        compiled_clauses = []
+        for clause in clauses:
+            compiled_steps = []
+            for step in clause:
+                result = reference(cat, table, original, len(program), step)
+                if result is None:
+                    return None
+                compiled_steps.append(result)
+            compiled_clauses.append(compiled_steps)
+        compiled.append(compiled_clauses)
+    return compiled
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, required=True)
@@ -59,7 +87,7 @@ def main() -> None:
     watched = [here / name for name in ["procedure_compile.metta", "procedure_compile.test.py",
         "test_procedure_compile.c", "procedure_step_compile.ml", "procedure_call_syntax.ml",
         "procedure_step_compile_controls.ml", "procedure_compile_math_load.ml",
-        "procedure_bindings.ml", "procedure_catalog.ml",
+        "procedure_program_compile.ml", "procedure_bindings.ml", "procedure_catalog.ml",
         "procedure_operation_names.ml"]]
     watched += [repo / path for path in ["native/driver/driver.S", "native/driver/driver.ml",
         "native/leaves/procedure_call/procedure_call.hol", "native/leaves/relw/relw.hol",
@@ -135,7 +163,8 @@ def main() -> None:
 
     emitted = author("author", here / "procedure_compile.metta")
     outputs: list[list[int] | None] = []
-    proofs = ['needs "native/procedures/procedure_compile_math_load.ml";;']
+    proofs = ['needs "native/procedures/procedure_compile_math_load.ml";;',
+              'needs "native/procedures/procedure_program_compile.ml";;']
     names = []
     for i, ((cat, tab, original, count, st), text) in enumerate(zip(cases, emitted)):
         expected = reference(cat, tab, original, count, st)
@@ -150,6 +179,35 @@ def main() -> None:
             f'(MAP (word:num->int64) {sequence(st, True)}) = {text}`,\n'
             '  PROCEDURE_COMPILE_EXAMPLE_TAC);;')
     assert all(text == "(NONE:(int64 list)option)" for text in emitted[len(cases):])
+
+    program_catalog = ["ReaderOperation 25", "KernelOperation 25"]
+    program_table = ["KernelOperation 25", MARKER, "ReaderOperation 25"]
+    reader = base.copy()
+    guard = [1, *base[1:]]
+    recursive_call = [2, 1, *base[2:]]
+    missing_target = [2, 2, *base[2:]]
+    programs = [[], [[]], [[[]]], [[], [[reader, guard, recursive_call], [], [guard]]],
+                [[], [[reader], [guard, missing_target]]], [[], [[reader, guard[:-1]]]]]
+    program_prefix = f"(pc:compile-program {operations(program_catalog)} {operations(program_table)} 18 "
+    program_queries = [program_prefix + program_text(program) + ")" for program in programs]
+    program_controls = [program_prefix + "broken)", program_prefix + "(() (broken)))"]
+    script = work / "programs.metta"
+    script.write_text('!(import! &self "' + str(here / "procedure_compile.metta") + '")\n' +
+                      "\n".join(f"!(println! {query})" for query in program_queries + program_controls) + "\n")
+    program_output = run("programs", [args.cetta, "--no-results", script]).splitlines()
+    assert len(program_output) == len(programs) + len(program_controls), program_output
+    for i, (program, result) in enumerate(zip(programs, program_output)):
+        expected = program_reference(program_catalog, program_table, 18, program)
+        assert result == ("None" if expected is None else f"(Some {program_text(expected)})"), (i, result)
+        name = f"PROCEDURE_METTA_PROGRAM_{i:03}"
+        names.append(name)
+        compiled = "NONE" if expected is None else f"SOME({program_text(expected, True)})"
+        proofs.append(f'let {name} = prove\n (`procedure_compile_program {operations(program_catalog, True)} '
+                      f'{operations(program_table, True)} 18 {program_text(program, True)} = {compiled}`,\n'
+                      '  REPEAT(CHANGED_TAC(REWRITE_TAC[procedure_compile_program;procedure_compile_list;'
+                      'procedure_compile_cons;LENGTH] THEN PROCEDURE_COMPILE_EXAMPLE_TAC)));;')
+    assert program_output[len(programs):] == ["None"] * len(program_controls), program_output
+
     (work / "author_equalities.ml").write_text("\n\n".join(proofs) + "\n")
     (work / "required_theorems.json").write_text(json.dumps(names, indent=2) + "\n")
 
@@ -225,11 +283,13 @@ def main() -> None:
     after = {str(p.relative_to(repo)): hashlib.sha256(p.read_bytes()).hexdigest() for p in watched}
     assert before == after, "sources changed during qualification"
     receipt = {"passed": True, "metta_hol_fixtures": len(cases), "ill_typed_controls": len(extra),
+        "program_hol_fixtures": len(programs), "ill_typed_program_controls": len(program_controls),
         "native_plans": len(native), "native_runs": len(native) * 64, "native": native_output.strip(),
         "author_mutations_caught": caught, "linked_images": byte_receipts, "inputs": before,
         "proof_status": "author_equalities.ml emitted; a separate cold HOL run is required"}
     (work / "result.json").write_text(json.dumps(receipt, indent=2) + "\n")
-    print(f"procedure compiler: {len(cases)} emitted HOL fixtures, {len(extra)} ill-typed controls, "
+    print(f"procedure compiler: {len(cases) + len(programs)} emitted HOL fixtures, "
+          f"{len(extra) + len(program_controls)} ill-typed controls, "
           f"{len(native)*64} native runs, {len(caught)} author mutations caught; HOL replay required")
 
 

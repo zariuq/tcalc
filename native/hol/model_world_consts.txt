@@ -81,7 +81,8 @@ FILE	1703cb91f444ac3fc613453795f522ab	holfibre_all.ml
 FILE	ce7c36ba10082be7824e97e5a1cfcbc3	holr_native.ml
 FILE	1a1f2f3b895ea7061631b991159625da	holr_instance.ml
 FILE	d22a937b764f13ceb3a0568a2448d942	holr_keys.ml
-FILE	076ce5d5db35f3640938759c14f76aa9	plans_abs.ml
+FILE	83820a8fde17820b527105ee3e02a02a	plan_row_keys.ml
+FILE	de0467cd515d45734991732ce27a726b	plans_abs.ml
 CONST	=	V1->V1->bool
 CONST	T	bool
 CONST	/\	bool->bool->bool
@@ -924,12 +925,13 @@ CONST	db_key_ok	num->num#num#num->bool
 CONST	nat_keys	(num#num#num)list->(num#num#num)list->bool
 CONST	keys_distinct	(V1)list->bool
 CONST	NAMES_INJ	((char)list)list->bool
+CONST	pl_key	num->num->num#num#num
+CONST	pl_tyids	(num#num#num)list->num->(num)list->bool
+CONST	pl_ty_cells_new	num->(num#num#num)list->(num->bool)->bool
 CONST	pl_f3	num#num#num->num->num
 CONST	pl_f2	num#num->num->num
 CONST	pl_f5	num#num#num#num#num->num->num
-CONST	pl_key	num->num->num#num#num
 CONST	pl_ids	(num#num#num)list->num->(num)list->bool
-CONST	pl_tyids	(num#num#num)list->num->(num)list->bool
 CONST	pl_cells_new	num->num->(num#num#num)list->(num->bool)->bool
 CONST	pl_pack	num->num->num->num->bool
 CONST	pl_unpack	num->num->num->num->bool

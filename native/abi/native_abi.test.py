@@ -31,7 +31,7 @@ def main() -> None:
     work.mkdir(parents=True, exist_ok=False)
     source = here / "NativeInterface.module"
     compiler = here / "native_abi.metta"
-    suffixes = [".data", ".h", ".inc", ".ml", ".lean"]
+    suffixes = [".data", ".h", ".inc", ".ml", ".lean", ".metta"]
 
     def run(label: str, command: list[str | Path], ok: bool = True, cwd: Path = repo) -> str:
         result = subprocess.run(list(map(str, command)), cwd=cwd, text=True, capture_output=True)
@@ -93,7 +93,17 @@ def main() -> None:
     run("tables", [args.cesta, "tables", "check", prefix.with_suffix(".data")])
 
     probe = work / "layout.c"
-    probe.write_text('#include <native_abi.h>\nint main(void) { return 0; }\n')
+    fields_probe = ["pid", "clause", "position"] + ["arg" + str(i) for i in range(7)]
+    probe.write_text('#include <native_abi.h>\n'
+        'typedef struct {\n' + ''.join('  uint64_t ' + key + ';\n' for key in fields_probe) +
+        '  uint64_t controls[];\n} ProcedureActivation;\n'
+        '_Static_assert(TISA_ABI_InterfaceVersion == 2, "interface version");\n'
+        '_Static_assert(TISA_ABI_ProcedureActivationVersion == 1, "activation version");\n'
+        '_Static_assert(sizeof(ProcedureActivation) == TISA_ABI_ProcedureActivationHeaderBytes, "activation header size");\n'
+        '_Static_assert(_Alignof(ProcedureActivation) == TISA_ABI_ProcedureActivationAlignment, "activation alignment");\n' +
+        ''.join('_Static_assert(offsetof(ProcedureActivation, ' + key + ') == TISA_ABI_ProcedureActivation_' +
+                key + '_OFFSET, "activation field");\n' for key in fields_probe + ["controls"]) +
+        'int main(void) { return 0; }\n')
     for cc in ["gcc", "clang"]:
         binary = work / ("layout-" + cc)
         run(cc, [cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", repo / "tisa",
@@ -104,6 +114,12 @@ def main() -> None:
     constants = {key: int(value) for key, value in re.findall(r"\(Row ([A-Za-z_][A-Za-z_0-9]*) ([0-9]+)\)", table)}
     fields = [(record, key, int(slot)) for record, key, slot in
               re.findall(r"\(Row ([A-Za-z_][A-Za-z_0-9]*) ([A-Za-z_][A-Za-z_0-9]*) ([0-9]+)\)", table)]
+    author_rows = list(constants.items()) + [(record + "_" + key, slot) for record, key, slot in fields]
+    author_probe = work / "metta-values.metta"
+    author_probe.write_text('!(import! &self "' + str(prefix.with_suffix('.metta')) + '")\n' +
+        ''.join('!(println! (native-abi:value ' + key + '))\n' for key, _ in author_rows))
+    author_values = run("metta_values", [args.cetta, "--no-results", author_probe])
+    assert list(map(int, author_values.splitlines())) == [value for _, value in author_rows]
     symbols = [("TISA_ABI_" + key, value) for key, value in constants.items()]
     symbols += [("TISA_ABI_" + record + "_" + key + "_OFFSET", constants["WordBytes"] * slot)
                 for record, key, slot in fields]
@@ -143,17 +159,43 @@ def main() -> None:
     run("wrong_layout_c", ["gcc", "-std=c11", "-I", repo / "tisa", "-I", bad,
         probe, "-o", bad / "should_not_build"], ok=False)
 
+    wrong_activation = text.replace(
+        f"(ABIField (Record_ProcedureActivation) (Name_pid) {nat(0)})",
+        f"(ABIField (Record_ProcedureActivation) (Name_pid) {nat(1)})")
+    wrong_activation = wrong_activation.replace(
+        f"(ABIField (Record_ProcedureActivation) (Name_clause) {nat(1)})",
+        f"(ABIField (Record_ProcedureActivation) (Name_clause) {nat(0)})")
+    assert wrong_activation != text
+    bad_activation = work / "wrong_activation"
+    bad_activation.mkdir()
+    activation_module = bad_activation / "NativeInterface.module"
+    activation_module.write_text(wrong_activation)
+    generate("wrong_activation_generate", activation_module, bad_activation / "native_abi", True)
+    run("wrong_activation_c", ["gcc", "-std=c11", "-I", repo / "tisa", "-I", bad_activation,
+        probe, "-o", bad_activation / "should_not_build"], ok=False)
+
     lean_status = "not-requested"
     if args.lean_project:
         proof = '''
 namespace NativeABIQualification
 open Mettapedia.Machines.TIsa
+ def expectedActivationHeader : Layout := ⟨80, 8, [
+  ⟨"pid", 0, 8, .u64⟩, ⟨"clause", 8, 8, .u64⟩, ⟨"position", 16, 8, .u64⟩,
+  ⟨"arg0", 24, 8, .u64⟩, ⟨"arg1", 32, 8, .u64⟩, ⟨"arg2", 40, 8, .u64⟩,
+  ⟨"arg3", 48, 8, .u64⟩, ⟨"arg4", 56, 8, .u64⟩, ⟨"arg5", 64, 8, .u64⟩,
+  ⟨"arg6", 72, 8, .u64⟩]⟩
  theorem runtimeFrame_exact : TIsa.NativeABI.RuntimeFrameLayout = frameLayout := by decide
  theorem runtimeFrame_admitted : TIsa.NativeABI.RuntimeFrameLayout.admitted := by
   rw [runtimeFrame_exact]
   exact frameLayout.check_iff.mp frameLayout_checked
+ theorem activationHeader_exact : TIsa.NativeABI.ProcedureActivationHeaderLayout = expectedActivationHeader := by decide
+ theorem activationHeader_checked : TIsa.NativeABI.ProcedureActivationHeaderLayout.check = true := by decide
+ theorem activationHeader_admitted : TIsa.NativeABI.ProcedureActivationHeaderLayout.admitted := by
+  exact TIsa.NativeABI.ProcedureActivationHeaderLayout.check_iff.mp activationHeader_checked
 #print axioms runtimeFrame_exact
 #print axioms runtimeFrame_admitted
+#print axioms activationHeader_exact
+#print axioms activationHeader_admitted
 end NativeABIQualification
 '''
         consumer = work / "ABIConsumer.lean"
@@ -164,12 +206,17 @@ end NativeABIQualification
         wrong_consumer.write_text((bad / "native_abi.lean").read_text() + proof)
         run("wrong_layout_lean", ["lake", "env", "lean", wrong_consumer], ok=False,
             cwd=args.lean_project.resolve())
-        lean_status = "passed; wrong-layout declaration rejected"
+        wrong_activation_consumer = bad_activation / "ABIConsumer.lean"
+        wrong_activation_consumer.write_text((bad_activation / "native_abi.lean").read_text() + proof)
+        run("wrong_activation_lean", ["lake", "env", "lean", wrong_activation_consumer], ok=False,
+            cwd=args.lean_project.resolve())
+        lean_status = "passed; wrong runtime and activation layouts rejected"
 
     watched = [source, compiler, here / "native_abi.test.py", args.scalars.resolve(), args.cesta.resolve()]
     result = {"passed": True, "entries": len(constants) + len(fields), "runtime_fields": sum(record == "RuntimeFrame" for record, _, _ in fields),
               "assembler_values": len(symbols), "refusals_preserving_outputs": list(refusals),
-              "wrong_layout_caught": True, "lean": lean_status,
+              "wrong_layout_caught": True, "wrong_activation_caught": True,
+              "metta_values": len(author_rows), "lean": lean_status,
               "inputs": {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in watched},
               "artifacts": {suffix: hashlib.sha256(data).hexdigest() for suffix, data in snapshots.items()}}
     (work / "result.json").write_text(json.dumps(result, indent=2) + "\n")

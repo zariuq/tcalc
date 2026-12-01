@@ -91,11 +91,39 @@ Module NativeInterface {
       Record_CallRequest . ABIRecord ::= "CallRequest";
       Record_CoreControls . ABIRecord ::= "CoreControls";
       Record_ProcedureControls . ABIRecord ::= "ProcedureControls";
+      Name_InterfaceVersion . ABIName ::= "InterfaceVersion";
+      Name_ProcedureActivationVersion . ABIName ::= "ProcedureActivationVersion";
+      Name_ProcedureActivationHeaderWords . ABIName ::= "ProcedureActivationHeaderWords";
+      Name_ProcedureActivationHeaderBytes . ABIName ::= "ProcedureActivationHeaderBytes";
+      Name_ProcedureActivationAlignment . ABIName ::= "ProcedureActivationAlignment";
+      Name_ProcedureFrameLoopCap . ABIName ::= "ProcedureFrameLoopCap";
+      Name_pid . ABIName ::= "pid";
+      Name_clause . ABIName ::= "clause";
+      Name_position . ABIName ::= "position";
+      Name_controls . ABIName ::= "controls";
+      Record_ProcedureActivation . ABIRecord ::= "ProcedureActivation";
     }
   }
   Theory Data(v: scalars.Values) {
     Signature(v) Rewrites {
-      NativeABI: (NativeInterface) ~> (ABITable (ABICons (ABIField (Record_CoreControls) (Name_opcode) (NatBit (Bit0) (NatBit (Bit1) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit1) (NatZero))))))) (ABICons (ABIField (Record_CoreControls) (Name_reader_state) (NatBit (Bit1) (NatBit (Bit0) (NatBit (Bit1) (NatBit (Bit0) (NatBit (Bit1) (NatZero))))))) (ABICons (ABIConstant (Name_WordBytes) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit1) (NatZero))))))
+      NativeABI: (NativeInterface) ~> (ABITable (ABICons (ABIConstant (Name_InterfaceVersion) (NatBit (Bit0) (NatBit (Bit1) (NatZero))))
+          (ABICons (ABIConstant (Name_ProcedureActivationVersion) (NatBit (Bit1) (NatZero)))
+          (ABICons (ABIConstant (Name_ProcedureActivationHeaderWords) (NatBit (Bit0) (NatBit (Bit1) (NatBit (Bit0) (NatBit (Bit1) (NatZero))))))
+          (ABICons (ABIConstant (Name_ProcedureActivationHeaderBytes) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit1) (NatBit (Bit0) (NatBit (Bit1) (NatZero)))))))))
+          (ABICons (ABIConstant (Name_ProcedureActivationAlignment) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit1) (NatZero))))))
+          (ABICons (ABIConstant (Name_ProcedureFrameLoopCap) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatZero))))))))))))))))))))))))))))))))))
+          (ABICons (ABIField (Record_ProcedureActivation) (Name_pid) (NatZero))
+          (ABICons (ABIField (Record_ProcedureActivation) (Name_clause) (NatBit (Bit1) (NatZero)))
+          (ABICons (ABIField (Record_ProcedureActivation) (Name_position) (NatBit (Bit0) (NatBit (Bit1) (NatZero))))
+          (ABICons (ABIField (Record_ProcedureActivation) (Name_arg0) (NatBit (Bit1) (NatBit (Bit1) (NatZero))))
+          (ABICons (ABIField (Record_ProcedureActivation) (Name_arg1) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit1) (NatZero)))))
+          (ABICons (ABIField (Record_ProcedureActivation) (Name_arg2) (NatBit (Bit1) (NatBit (Bit0) (NatBit (Bit1) (NatZero)))))
+          (ABICons (ABIField (Record_ProcedureActivation) (Name_arg3) (NatBit (Bit0) (NatBit (Bit1) (NatBit (Bit1) (NatZero)))))
+          (ABICons (ABIField (Record_ProcedureActivation) (Name_arg4) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatZero)))))
+          (ABICons (ABIField (Record_ProcedureActivation) (Name_arg5) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit1) (NatZero))))))
+          (ABICons (ABIField (Record_ProcedureActivation) (Name_arg6) (NatBit (Bit1) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit1) (NatZero))))))
+          (ABICons (ABIField (Record_ProcedureActivation) (Name_controls) (NatBit (Bit0) (NatBit (Bit1) (NatBit (Bit0) (NatBit (Bit1) (NatZero))))))
+          (ABICons (ABIField (Record_CoreControls) (Name_opcode) (NatBit (Bit0) (NatBit (Bit1) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit1) (NatZero))))))) (ABICons (ABIField (Record_CoreControls) (Name_reader_state) (NatBit (Bit1) (NatBit (Bit0) (NatBit (Bit1) (NatBit (Bit0) (NatBit (Bit1) (NatZero))))))) (ABICons (ABIConstant (Name_WordBytes) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit1) (NatZero))))))
           (ABICons (ABIConstant (Name_MaxRegions) (NatBit (Bit1) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit1) (NatZero))))))
           (ABICons (ABIConstant (Name_FrameWords) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit1) (NatBit (Bit1) (NatZero)))))))
           (ABICons (ABIConstant (Name_FrameBytes) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit1) (NatBit (Bit1) (NatZero))))))))))
@@ -181,7 +209,7 @@ Module NativeInterface {
           (ABICons (ABIField (Record_ProcedureControls) (Name_arg4) (NatBit (Bit0) (NatBit (Bit0) (NatBit (Bit1) (NatBit (Bit1) (NatZero))))))
           (ABICons (ABIField (Record_ProcedureControls) (Name_arg5) (NatBit (Bit1) (NatBit (Bit0) (NatBit (Bit1) (NatBit (Bit1) (NatZero))))))
           (ABICons (ABIField (Record_ProcedureControls) (Name_arg6) (NatBit (Bit0) (NatBit (Bit1) (NatBit (Bit1) (NatBit (Bit1) (NatZero))))))
-          (ABINil))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+          (ABINil)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
     }
   }
   theory Data(scalars.Values())

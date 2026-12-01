@@ -54,6 +54,11 @@ static void term(FILE *out, const tr_ctx *c, tr_term t) {
   case TR_VAR: fprintf(out, "(.var %u)", tr_term_index(c, t)); return;
   case TR_LOCAL: fprintf(out, "(.loc %u)", tr_term_index(c, t)); return;
   case TR_FRESH: fprintf(out, "(.fresh %u)", tr_term_index(c, t)); return;
+  case TR_STRING:
+  case TR_BVAR:
+  case TR_LAM:
+    fprintf(stderr, "tcs2lean: extended term kind %d not supported by ground specializer\n", (int)tr_term_kind(c, t));
+    exit(1);
   }
 }
 

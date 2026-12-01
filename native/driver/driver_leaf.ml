@@ -187,7 +187,7 @@ let TISA_FWORD18_SET = prove
              ARITH_RULE `8 * 8 = 64`; MOD_LT; VAL_BOUND_64; WORD_VAL]]);;
 
 (* A failure stops with its code in word 18. *)
-let TISA_FAIL_STOP = prove
+let TISA_FAIL_STOP_OK = prove
  (`!S k st k' u. tisa_fail k st = TStop k' u /\ (k = 2 \/ k = 3 \/ k = 4)
                  ==> tisa_stop_ok S k' u`,
   REWRITE_TAC[tisa_fail; injectivity "tisa_result"] THEN REPEAT GEN_TAC THEN
@@ -198,11 +198,11 @@ let TISA_FAIL_STOP = prove
 let TISA_EXEC_STOP = prove
  (`!S t k u. tisa_exec S t = TStop k u ==> tisa_stop_ok S k u`,
   let FAIL2 = prove(`!S st k u. tisa_fail 2 st = TStop k u ==> tisa_stop_ok S k u`,
-                    MESON_TAC[TISA_FAIL_STOP])
+                    MESON_TAC[TISA_FAIL_STOP_OK])
   and FAIL3 = prove(`!S st k u. tisa_fail 3 st = TStop k u ==> tisa_stop_ok S k u`,
-                    MESON_TAC[TISA_FAIL_STOP])
+                    MESON_TAC[TISA_FAIL_STOP_OK])
   and FAIL4 = prove(`!S st k u. tisa_fail 4 st = TStop k u ==> tisa_stop_ok S k u`,
-                    MESON_TAC[TISA_FAIL_STOP]) in
+                    MESON_TAC[TISA_FAIL_STOP_OK]) in
   let WEAK = prove
    (`!S S' k u. tisa_stop_ok S k u /\ (!k. tisa_returns S k ==> tisa_returns S' k)
                 ==> tisa_stop_ok S' k u`,

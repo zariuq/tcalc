@@ -144,6 +144,11 @@
      (str:join "" (map-atom $rows $row (abi:hol-row $row)))
      "let native_abi_definitions = ["
      (str:join ";" (map-atom $rows $row (str:concat "NATIVE_ABI_" (abi:key $row)))) "];;\n")))
+(= (abi:metta $rows)
+   (str:concat "; Generated from NativeInterface.module.\n"
+     (str:join "" (map-atom $rows $row
+       (abi:cat ("(= (native-abi:value " (abi:key $row) ") "
+                 (str:number->string (abi:value $row)) ")\n"))))))
 (= (abi:lean-row $row)
    (abi:cat ("def " (abi:key $row) " : Nat := " (str:number->string (abi:value $row)) "\n")))
 (= (abi:lean-frame-field $row)
@@ -154,11 +159,20 @@
               ($kind (if $pointer (abi:cat (".pointer (" $key " / 2)")) ".u64")))
          (abi:cat ("⟨\"" $name "\", WordBytes * " $key ", WordBytes, " $kind "⟩,\n"))))
       ($other ""))))
+(= (abi:lean-procedure-field $row)
+   (case $row
+     (((ABIRow Field "ProcedureActivation" "controls" $value) "")
+      ((ABIRow Field "ProcedureActivation" $name $value)
+       (abi:cat ("⟨\"" $name "\", WordBytes * ProcedureActivation_" $name ", WordBytes, .u64⟩,\n")))
+      ($other ""))))
 (= (abi:lean $rows)
    (abi:cat ("import Mettapedia.Machines.TIsa.Layout\n-- Generated from NativeInterface.module.\nnamespace TIsa.NativeABI\n"
      (str:join "" (map-atom $rows $row (abi:lean-row $row)))
      "def RuntimeFrameLayout : Mettapedia.Machines.TIsa.Layout :=\n  ⟨FrameBytes, CFrameAlignment, [\n"
      (str:join "" (map-atom $rows $row (abi:lean-frame-field $row)))
+     "]⟩\ndef ProcedureActivationHeaderLayout : Mettapedia.Machines.TIsa.Layout :=\n"
+     "  ⟨ProcedureActivationHeaderBytes, ProcedureActivationAlignment, [\n"
+     (str:join "" (map-atom $rows $row (abi:lean-procedure-field $row)))
      "]⟩\nend TIsa.NativeABI\n")))
 
 (= (abi:write $module $scalars $cesta $prefix)
@@ -174,8 +188,9 @@
                     ($c (fs:write (str:concat $prefix ".h") (abi:c $rows)))
                     ($asm (fs:write (str:concat $prefix ".inc") (abi:asm $rows)))
                     ($hol (fs:write (str:concat $prefix ".ml") (abi:hol $rows)))
-                    ($lean (fs:write (str:concat $prefix ".lean") (abi:lean $rows))))
-               (if (and (== $table ()) (and (== $c ()) (and (== $asm ()) (and (== $hol ()) (== $lean ())))))
+                    ($lean (fs:write (str:concat $prefix ".lean") (abi:lean $rows)))
+                    ($metta (fs:write (str:concat $prefix ".metta") (abi:metta $rows))))
+               (if (== ($table $c $asm $hol $lean $metta) (() () () () () ()))
                  (ABIGenerated (size-atom $rows))
                  (ABIRefused OutputWrite $table $c $asm $hol $lean))))
             ($other (ABIRefused InvalidTables $other))))))

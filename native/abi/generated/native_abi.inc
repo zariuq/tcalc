@@ -1,4 +1,21 @@
 /* Generated from NativeInterface.module. */
+.equ TISA_ABI_InterfaceVersion, 2
+.equ TISA_ABI_ProcedureActivationVersion, 1
+.equ TISA_ABI_ProcedureActivationHeaderWords, 10
+.equ TISA_ABI_ProcedureActivationHeaderBytes, 80
+.equ TISA_ABI_ProcedureActivationAlignment, 8
+.equ TISA_ABI_ProcedureFrameLoopCap, 4294967295
+.equ TISA_ABI_ProcedureActivation_pid, 0
+.equ TISA_ABI_ProcedureActivation_clause, 1
+.equ TISA_ABI_ProcedureActivation_position, 2
+.equ TISA_ABI_ProcedureActivation_arg0, 3
+.equ TISA_ABI_ProcedureActivation_arg1, 4
+.equ TISA_ABI_ProcedureActivation_arg2, 5
+.equ TISA_ABI_ProcedureActivation_arg3, 6
+.equ TISA_ABI_ProcedureActivation_arg4, 7
+.equ TISA_ABI_ProcedureActivation_arg5, 8
+.equ TISA_ABI_ProcedureActivation_arg6, 9
+.equ TISA_ABI_ProcedureActivation_controls, 10
 .equ TISA_ABI_CoreControls_opcode, 18
 .equ TISA_ABI_CoreControls_reader_state, 21
 .equ TISA_ABI_WordBytes, 8
@@ -87,6 +104,17 @@
 .equ TISA_ABI_ProcedureControls_arg4, 12
 .equ TISA_ABI_ProcedureControls_arg5, 13
 .equ TISA_ABI_ProcedureControls_arg6, 14
+.equ TISA_ABI_ProcedureActivation_pid_OFFSET, TISA_ABI_WordBytes * TISA_ABI_ProcedureActivation_pid
+.equ TISA_ABI_ProcedureActivation_clause_OFFSET, TISA_ABI_WordBytes * TISA_ABI_ProcedureActivation_clause
+.equ TISA_ABI_ProcedureActivation_position_OFFSET, TISA_ABI_WordBytes * TISA_ABI_ProcedureActivation_position
+.equ TISA_ABI_ProcedureActivation_arg0_OFFSET, TISA_ABI_WordBytes * TISA_ABI_ProcedureActivation_arg0
+.equ TISA_ABI_ProcedureActivation_arg1_OFFSET, TISA_ABI_WordBytes * TISA_ABI_ProcedureActivation_arg1
+.equ TISA_ABI_ProcedureActivation_arg2_OFFSET, TISA_ABI_WordBytes * TISA_ABI_ProcedureActivation_arg2
+.equ TISA_ABI_ProcedureActivation_arg3_OFFSET, TISA_ABI_WordBytes * TISA_ABI_ProcedureActivation_arg3
+.equ TISA_ABI_ProcedureActivation_arg4_OFFSET, TISA_ABI_WordBytes * TISA_ABI_ProcedureActivation_arg4
+.equ TISA_ABI_ProcedureActivation_arg5_OFFSET, TISA_ABI_WordBytes * TISA_ABI_ProcedureActivation_arg5
+.equ TISA_ABI_ProcedureActivation_arg6_OFFSET, TISA_ABI_WordBytes * TISA_ABI_ProcedureActivation_arg6
+.equ TISA_ABI_ProcedureActivation_controls_OFFSET, TISA_ABI_WordBytes * TISA_ABI_ProcedureActivation_controls
 .equ TISA_ABI_CoreControls_opcode_OFFSET, TISA_ABI_WordBytes * TISA_ABI_CoreControls_opcode
 .equ TISA_ABI_CoreControls_reader_state_OFFSET, TISA_ABI_WordBytes * TISA_ABI_CoreControls_reader_state
 .equ TISA_ABI_RuntimeFrame_s0_ptr_OFFSET, TISA_ABI_WordBytes * TISA_ABI_RuntimeFrame_s0_ptr
